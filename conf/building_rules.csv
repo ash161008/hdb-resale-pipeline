@@ -1,0 +1,5 @@
+block,street_name,lease_commence_year,valid_from,valid_to,accepted_source_years,evidence
+21,TEBAN GDNS RD,1978,1900-01-01,2013-01-01,{1978},"Redevelopment: first building. 54 sales up to 1999-10 say 1978, then no sales for 17 years."
+21,TEBAN GDNS RD,2013,2013-01-01,9999-12-31,{2013},"Redevelopment: second building on the same address. Every sale from 2016-08 says 2013. The split date sits inside the gap with no sales."
+37,TEBAN GDNS RD,1966,1900-01-01,9999-12-31,"{1966,1981}","Typo. Only the 2025-01 sale says 1981. Its own remaining lease (40 years 01 month) implies 1966, like every other sale."
+114,JURONG EAST ST 13,1982,1900-01-01,9999-12-31,"{1981,1982}","Records correction. Sales to 2014-10 say 1981 and later ones say 1982. The published remaining lease agrees with 1982 in every sale since 2015."

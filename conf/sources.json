@@ -1,0 +1,47 @@
+[
+  {
+    "file": "resale_1990_1999.csv",
+    "dataset_id": "d_ebc5ab87086db484f88045b47411ebc5",
+    "first_month": "1990-01",
+    "last_month": "1999-12",
+    "date_basis": "approval",
+    "lease_format": "none",
+    "columns": ["month", "town", "flat_type", "block", "street_name", "storey_range", "floor_area_sqm", "flat_model", "lease_commence_date", "resale_price"]
+  },
+  {
+    "file": "resale_2000_2012.csv",
+    "dataset_id": "d_43f493c6c50d54243cc1eab0df142d6a",
+    "first_month": "2000-01",
+    "last_month": "2012-02",
+    "date_basis": "approval",
+    "lease_format": "none",
+    "columns": ["month", "town", "flat_type", "block", "street_name", "storey_range", "floor_area_sqm", "flat_model", "lease_commence_date", "resale_price"]
+  },
+  {
+    "file": "resale_2012_2014.csv",
+    "dataset_id": "d_2d5ff9ea31397b66239f245f57751537",
+    "first_month": "2012-03",
+    "last_month": "2014-12",
+    "date_basis": "registration",
+    "lease_format": "none",
+    "columns": ["month", "town", "flat_type", "block", "street_name", "storey_range", "floor_area_sqm", "flat_model", "lease_commence_date", "resale_price"]
+  },
+  {
+    "file": "resale_2015_2016.csv",
+    "dataset_id": "d_ea9ed51da2787afaf8e51f827c304208",
+    "first_month": "2015-01",
+    "last_month": "2016-12",
+    "date_basis": "registration",
+    "lease_format": "years",
+    "columns": ["month", "town", "flat_type", "block", "street_name", "storey_range", "floor_area_sqm", "flat_model", "lease_commence_date", "remaining_lease", "resale_price"]
+  },
+  {
+    "file": "resale_2017_onwards.csv",
+    "dataset_id": "d_8b84c4ee58e3cfc0ece0d773c8ca6abc",
+    "first_month": "2017-01",
+    "last_month": null,
+    "date_basis": "registration",
+    "lease_format": "years_months",
+    "columns": ["month", "town", "flat_type", "block", "street_name", "storey_range", "floor_area_sqm", "flat_model", "lease_commence_date", "remaining_lease", "resale_price"]
+  }
+]

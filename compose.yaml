@@ -1,0 +1,24 @@
+name: hdb-pipeline
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      # ":?" makes compose stop with this message instead of using a blank value.
+      POSTGRES_DB: ${PGDATABASE:?Copy .env.example to .env and fill it in}
+      POSTGRES_USER: ${PGUSER:?Copy .env.example to .env and fill it in}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Copy .env.example to .env and set a password}
+    ports:
+      # Bound to 127.0.0.1 so the database is not reachable from the network.
+      - "127.0.0.1:${PGPORT:?Copy .env.example to .env and fill it in}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Checked over TCP because the image first starts a private server on a socket.
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --username $$POSTGRES_USER --dbname $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
