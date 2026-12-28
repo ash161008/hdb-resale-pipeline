@@ -11,5 +11,6 @@ CREATE TABLE source_files (
     -- none, years ("70") or years_months ("61 years 04 months")
     lease_format  TEXT NOT NULL,
     allowed_from  TEXT NOT NULL,
-    allowed_to    TEXT NOT NULL
+    allowed_to    TEXT NOT NULL,
+    still_growing BOOLEAN NOT NULL
 );

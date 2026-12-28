@@ -23,6 +23,8 @@ def run_sql_folder(cur, folder):
 
 def check_files(folder, sources):
     """Make sure the files on disk are the ones the manifest describes."""
+    if not (folder / "manifest.json").exists():
+        raise SourceFileError(f"{folder} has no manifest.json, so it is not a downloaded release")
     manifest = json.loads((folder / "manifest.json").read_text())
     recorded = {file["file"]: file for file in manifest["files"]}
     for source in sources:
@@ -59,7 +61,7 @@ def copy_file(cur, path, source, manifest_entry, download_month):
     )
     cur.execute("DROP TABLE incoming")
     cur.execute(
-        "INSERT INTO source_files VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        "INSERT INTO source_files VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         [
             source["file"],
             source["dataset_id"],
@@ -72,6 +74,7 @@ def copy_file(cur, path, source, manifest_entry, download_month):
             source["first_month"],
             # The newest file is still growing, but it cannot hold future sales.
             source["last_month"] or download_month,
+            source["last_month"] is None,
         ],
     )
 
@@ -85,7 +88,11 @@ def load_raw(cur, folder, sources, manifest, rules_file):
         copy_file(cur, folder / name, source, entries[name], download_month)
         print(f"loaded {name}: {entries[name]['rows']:,} rows")
     with rules_file.open(encoding="utf-8") as file:
-        cur.copy_expert("COPY building_rules FROM STDIN WITH (FORMAT csv, HEADER true)", file)
+        cur.copy_expert(
+            "COPY building_rules (block, street_name, lease_commence_year, valid_from, valid_to, "
+            "accepted_source_years, evidence) FROM STDIN WITH (FORMAT csv, HEADER match)",
+            file,
+        )
     cur.execute("ANALYZE raw_resale")
 
 

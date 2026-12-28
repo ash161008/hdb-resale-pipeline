@@ -1,5 +1,6 @@
 -- Filled from conf/building_rules.csv.
 CREATE TABLE building_rules (
+    rule_id               INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     block                 TEXT  NOT NULL,
     street_name           TEXT  NOT NULL,
     lease_commence_year   INT   NOT NULL,
