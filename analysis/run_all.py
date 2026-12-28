@@ -3,6 +3,7 @@ from pathlib import Path
 
 import change_in_2017
 import lease_by_town
+import lease_start_holdout
 import pandas as pd
 
 from hdb import ROOT
@@ -24,6 +25,8 @@ def main():
         lease_by_town.run(cur, results_dir)
         print("\n== Before and after 2017 ==")
         change_in_2017.run(cur, results_dir)
+        print("\n== Can we predict the lease start of sales we hide? ==")
+        lease_start_holdout.run(cur, results_dir)
         print("\n== What I got wrong first: all towns together ==")
         pooled_by_lease_decade(cur, results_dir)
 
