@@ -97,7 +97,7 @@ def remove_old_releases(cur):
 
 def build_and_publish(cur, folder, accept, sql_dir, conf_dir):
     """Everything here is one transaction, so a failure leaves no trace."""
-    sources = load_sources()
+    sources = load_sources(conf_dir)
     manifest = check_files(folder, sources)
     cur.execute("SELECT pg_advisory_xact_lock(%s)", [BUILD_LOCK])  # one build at a time
 

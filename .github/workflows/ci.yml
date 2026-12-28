@@ -1,0 +1,22 @@
+name: tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          # The oldest version the project supports.
+          python-version: "3.12"
+      - name: Make a .env the way the README says
+        run: |
+          cp .env.example .env
+          sed -i "s/^PGPASSWORD=.*/PGPASSWORD=$(openssl rand -hex 12)/" .env
+      # The same command a reader runs. It starts Postgres and uses only fake data.
+      - run: make test
