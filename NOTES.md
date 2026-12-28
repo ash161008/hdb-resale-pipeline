@@ -115,3 +115,13 @@ fact_resale recomputes remaining_lease_years from dim_building.lease_commence_ye
 rather than the raw value, so the three resolved conflicts are corrected
 structurally. Verified: block 37 TEBAN GDNS RD 2025-01 shows 40 in the fact
 table vs 55 in the raw data.
+
+## September 2026 files (sha256)
+The five CSVs behind the 986,090-row build, copied unchanged from data/raw/ to
+data/releases/2026-09-06/. The data stays out of git, so the hashes are kept here.
+
+    2e064923f41cc96536db04c978901695aa0191022829895cf4ce177e42afad57  resale_1990_1999.csv
+    5f6a72bd7b9120281863beb1fc4c89aa5f4923f00b0f6c52494c4347363f2c36  resale_2000_2012.csv
+    6a16e2dc78f70048ec1a522b59a9727581c36e45e02022641c53e755a7657c72  resale_2012_2014.csv
+    4ff7ce4a4f642fb384d2b75a42e75b0477e50005f4aaa9989591a7a92507d185  resale_2015_2016.csv
+    88d0d51d849f0258a3b2132c6275ccb2582f09bbc5b383ab6060835ecd1e6cef  resale_2017_onwards.csv
