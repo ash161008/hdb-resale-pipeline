@@ -9,9 +9,10 @@ BIN := .venv/bin
 
 all: download build check analyse
 
-# Rebuilt only when the dependency list changes.
+# Rebuilt only when the dependency list changes. --clear matters: without it an
+# older .venv keeps its old Python next to the new one.
 .venv: pyproject.toml
-	$(PYTHON) -m venv .venv
+	$(PYTHON) -m venv --clear .venv
 	$(BIN)/pip install --quiet --editable '.[test]'
 	touch .venv
 

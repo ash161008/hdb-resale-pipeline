@@ -1,24 +1,30 @@
-DROP VIEW IF EXISTS clean_resale;
-
-CREATE VIEW clean_resale AS
+-- Typed values. This runs only when rejected_rows is empty, so no cast can fail.
+CREATE TABLE clean_resale AS
 SELECT
-    id,
-    to_date(month, 'YYYY-MM')                   AS sale_month,
-    town,
-    flat_type,
-    block,
-    street_name,
-    storey_range,
-    CASE WHEN storey_range ~ '^(01 TO 05|06 TO 10|11 TO 15|16 TO 20|21 TO 25|26 TO 30|31 TO 35|36 TO 40)$'
-         THEN NULL ELSE storey_range END        AS storey_range_3,
-    floor_area_sqm::numeric                     AS floor_area_sqm,
-    upper(flat_model)                           AS flat_model,
-    lease_commence_date::int                    AS lease_commence_year,
-    remaining_lease                             AS remaining_lease_raw,
-    99 - (extract(year FROM to_date(month, 'YYYY-MM'))::int - lease_commence_date::int)
-                                                AS remaining_lease_years,
-    resale_price::numeric                       AS resale_price,
-    resale_price::numeric / floor_area_sqm::numeric AS price_per_sqm,
-    source_file,
-    date_basis
-FROM raw_resale;
+    r.resale_id,
+    (r.month || '-01')::date                      AS sale_month,
+    r.town,
+    -- One flat type, spelled two ways: a space up to 1999 and a hyphen from 2000.
+    replace(r.flat_type, 'MULTI GENERATION', 'MULTI-GENERATION') AS flat_type,
+    r.block,
+    r.street_name,
+    r.storey_range,
+    r.floor_area_sqm::numeric                     AS floor_area_sqm,
+    -- The 1990-1999 file writes MODEL A where later files write Model A.
+    upper(r.flat_model)                           AS flat_model,
+    r.lease_commence_date::int                    AS lease_commence_year,
+    -- "70" and "61 years 04 months" both start with the whole years.
+    split_part(r.remaining_lease, ' ', 1)::int    AS published_lease_years,
+    -- Only the 2017 file gives months. "48 years" means 48 years and 0 months.
+    CASE WHEN f.lease_format = 'years_months' THEN
+        split_part(r.remaining_lease, ' ', 1)::int * 12
+        + coalesce(nullif(split_part(r.remaining_lease, ' ', 3), '')::int, 0)
+    END                                           AS published_lease_months,
+    r.resale_price::numeric                       AS resale_price,
+    r.resale_price::numeric / r.floor_area_sqm::numeric AS price_per_sqm,
+    f.date_basis
+FROM raw_resale r
+JOIN source_files f USING (source_file);
+
+ALTER TABLE clean_resale ADD PRIMARY KEY (resale_id);
+ANALYZE clean_resale;
