@@ -16,8 +16,8 @@ class SourceFileError(Exception):
     """A source file is not what the pipeline expects."""
 
 
-def load_sources():
-    return json.loads((CONF_DIR / "sources.json").read_text())
+def load_sources(conf_dir=CONF_DIR):
+    return json.loads((conf_dir / "sources.json").read_text())
 
 
 def get_json(url):
