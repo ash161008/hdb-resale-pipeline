@@ -105,8 +105,8 @@ That flags 250 of 247,694 sales.
 ## Regression
 
 - Standard errors are clustered by building, with no small-sample correction. With the
-  correction, the error for Central Area rises from 0.56 to 0.62. No town changes between
-  clear and unclear in the four towns checked (Central Area, Bishan, Serangoon, Queenstown).
+  correction, the error for Central Area rises from 0.56 to 0.62. None of the
+  24 towns changes between clear and unclear.
 - The 2017 comparison uses towns with at least 300 sales in each period. An earlier
   version also needed R² above 0.25 and reported 11 of 12 towns. That filter is gone.
 - The 2009-12 period crosses the March 2012 date change, so the placebo is not perfect.

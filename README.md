@@ -17,7 +17,7 @@ more year goes with about 0.5% to 1.2% more per square metre.
 | Town | % per lease year | 95% range | Without flat model |
 |---|---:|---:|---:|
 | Toa Payoh (highest) | +1.24 | 1.08 to 1.41 | +1.43 |
-| Clementi | +1.08 | 0.86 to 1.31 | +1.34 |
+| Clementi | +1.08 | 0.85 to 1.31 | +1.34 |
 | Tampines | +0.47 | 0.39 to 0.54 | +0.71 |
 | Central Area | -0.27 | -1.36 to 0.82 | +1.40 |
 | Bishan | -0.54 | -0.87 to -0.22 | +1.29 |
@@ -27,7 +27,7 @@ All 24 towns are in [lease_by_town.csv](docs/results/lease_by_town.csv).
 
 **How it is measured.** 4-room flats, January 2020 to November 2026, every town with
 at least 500 sales. The price per sqm is compared between flats sold in the same
-month, on the same storey band, with the same flat model and similar floor area.
+month, on the same storey band, with the same flat model, after allowing for floor area.
 Error bars treat each building as one group, because flats in one building are alike.
 
 **Read the last column.** Flat model is closely tied to a building's age, so
