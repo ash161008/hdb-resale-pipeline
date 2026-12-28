@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hdb"
+version = "1.0.0"
+description = "A repeatable pipeline for Singapore HDB resale flat prices"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "matplotlib==3.11.2",
+    "pandas==3.1.2",
+    "psycopg2-binary==2.9.13",
+    "requests==2.34.2",
+    "statsmodels==0.15.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[project.scripts]
+hdb = "hdb.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The analysis scripts are not part of the package, so tests are told where they are.
+pythonpath = ["analysis"]

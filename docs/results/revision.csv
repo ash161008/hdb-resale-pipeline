@@ -1,0 +1,11 @@
+old_release,new_release,source_file,month,kind,rows_added,rows_removed,price_change
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2025-08,edit to an old month,0,1,-451888
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-01,edit to an old month,0,1,-638000
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-04,edit to an old month,0,1,-1028000
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-06,edit to an old month,0,1,-318888
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-07,edit to an old month,0,3,-1745000
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-08,edit to an old month,0,4,-1681888
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-09,month still filling,1817,1,1246804797.76
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-10,new month,2167,0,1491364313.88
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-11,new month,2105,0,1447041015
+2026-09-06,2026-12-28,resale_2017_onwards.csv,2026-12,new month,1730,0,1178663733.88
