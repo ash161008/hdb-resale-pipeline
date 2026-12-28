@@ -91,6 +91,31 @@ because nothing detects a change and closes the old row by itself.
 - **The 30% price limit.** From 1990 to 2026 the largest rise in the monthly median price
   per sqm was 24.5% (May 1993), the next was 8.6%, and the largest fall was 4.5%. The
   limit sits just above the largest.
+- **The town price limit.** Each town's month is compared with its previous 12 months. The
+  limit is twice, or half. With at least 3 sales, the furthest real moves were 1.88 times
+  (Bukit Timah, May 1993) and 0.70 times. With 1 or 2 sales a single flat sets the
+  median, and one real sale reached 0.501 times, almost at the limit. A minimum of 3 still
+  covers 99.8% of sales. In quiet months Bukit Timah has fewer than 3 and is not checked.
+- **Old data.** The newest file must reach the month before the download, or later. This
+  needs no earlier release, so it works on a first build. `--accept` can allow it.
+- **What is kept.** The newest build of each of the last 2 different downloads. A download
+  is identified by the hash of its files, so rebuilding December after a code change does
+  not push out September.
+
+## Sales removed between September and December 2026
+
+12 rows were removed. Of these, 2 have an added row with the same block, street, storey
+band, floor area, flat model and price: 556 Woodlands Dr 53 (July to December) and 138 Lor
+Ah Soo (August to November). Another 2 match on all but the price: 19 Balam Rd (318,888 to
+310,000) and 216 Bishan St 23 (1,148,000 to 1,188,000).
+
+Of the 8 with no match, one has a near match: 182A Woodlands St 13 has an October sale with
+the same storey band and area, but a different flat model (`2-room`) and price.
+
+A match can be chance, because a block has many similar flats. In a sample of 5,000 sales
+since August 2025 that did not change, 10% had an added row with the same flat details, and
+0.4% had one with the same price as well. So a match on price is strong evidence, and a
+match without it is weak.
 
 ## Lease start month
 
@@ -102,6 +127,12 @@ A sale is flagged as odd when it is more than 3 months from its building's estim
 Counts fall from 38,975 sales at +1 month to 212 at +3 and 52 at +4, then stay level.
 That flags 250 of 247,694 sales.
 
+The holdout test hides one sale in five and predicts it from the others. Its average error,
+0.5 months, says how well sales in one building agree. It cannot say how close the estimate
+is to the true start, which is not published. The estimate is probably a little late, because
+sales are dated by registration and the remaining lease seems to be set earlier, at
+application. That cause is likely, not proven.
+
 ## Regression
 
 - Standard errors are clustered by building, with no small-sample correction. With the
@@ -109,4 +140,6 @@ That flags 250 of 247,694 sales.
   24 towns changes between clear and unclear.
 - The 2017 comparison uses towns with at least 300 sales in each period. An earlier
   version also needed R² above 0.25 and reported 11 of 12 towns. That filter is gone.
+- Medians by period use the 23 towns measured in all three: 0.71, 0.47 and 0.91. Central
+  Area has enough sales only in 2018-21, so it is left out.
 - The 2009-12 period crosses the March 2012 date change, so the placebo is not perfect.
