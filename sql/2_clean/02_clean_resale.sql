@@ -20,6 +20,13 @@ SELECT
         split_part(r.remaining_lease, ' ', 1)::int * 12
         + coalesce(nullif(split_part(r.remaining_lease, ' ', 3), '')::int, 0)
     END                                           AS published_lease_months,
+    -- A lease runs 99 years (1188 months), so the months already used up lead
+    -- back to the month it began.
+    CASE WHEN f.lease_format = 'years_months' THEN
+        ((r.month || '-01')::date - make_interval(months => 1188
+            - split_part(r.remaining_lease, ' ', 1)::int * 12
+            - coalesce(nullif(split_part(r.remaining_lease, ' ', 3), '')::int, 0)))::date
+    END                                           AS implied_lease_start,
     r.resale_price::numeric                       AS resale_price,
     r.resale_price::numeric / r.floor_area_sqm::numeric AS price_per_sqm,
     f.date_basis

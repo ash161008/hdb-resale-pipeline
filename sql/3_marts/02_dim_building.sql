@@ -9,6 +9,9 @@ CREATE TABLE dim_building (
     valid_from          DATE NOT NULL,
     -- The first day this row no longer applies.
     valid_to            DATE NOT NULL,
+    -- Our estimate, not a published value. Empty if nothing sold since 2017.
+    -- lease_commence_year stays the figure that everything else uses.
+    estimated_lease_start DATE,
     UNIQUE (block, street_name, valid_from)
 );
 
@@ -25,5 +28,22 @@ SELECT DISTINCT
 FROM clean_resale c
 LEFT JOIN building_rules r USING (block, street_name)
 ORDER BY 1, 2, 5;
+
+-- Sales in one building often imply start months that differ by a month or two.
+-- The most common month wins. On a tie, mode() takes the earliest.
+UPDATE dim_building b
+SET estimated_lease_start = estimate.lease_start
+FROM (
+    SELECT d.building_key, mode() WITHIN GROUP (ORDER BY c.implied_lease_start) AS lease_start
+    FROM clean_resale c
+    JOIN dim_building d
+      ON d.block = c.block
+     AND d.street_name = c.street_name
+     AND c.sale_month >= d.valid_from
+     AND c.sale_month < d.valid_to
+    WHERE c.implied_lease_start IS NOT NULL
+    GROUP BY d.building_key
+) AS estimate
+WHERE estimate.building_key = b.building_key;
 
 ANALYZE dim_building;

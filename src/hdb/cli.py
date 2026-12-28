@@ -7,6 +7,7 @@ from hdb.db import SettingsError
 from hdb.download import SourceFileError, download
 from hdb.load import RejectedRows
 from hdb.publish import CheckFailed, build, check_live
+from hdb.report import report
 
 
 def newest_release_folder():
@@ -26,6 +27,7 @@ def main():
     build_parser.add_argument("--release", metavar="DATE", help="folder in data/releases (default: newest)")
     build_parser.add_argument("--accept", metavar="REASON", help="publish despite a warning, and record why")
     commands.add_parser("check", help="check the live release again")
+    commands.add_parser("report", help="show what changed between the last two releases")
     args = parser.parse_args()
 
     try:
@@ -36,6 +38,8 @@ def main():
             build(folder, accept=args.accept)
         elif args.command == "check":
             check_live()
+        elif args.command == "report":
+            report()
     except (SettingsError, SourceFileError, RejectedRows, CheckFailed) as error:
         sys.exit(f"STOPPED: {error}")
 
