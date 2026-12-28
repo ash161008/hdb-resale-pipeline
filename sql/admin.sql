@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS hdb_admin.releases (
     release_id      INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     source_folder   TEXT NOT NULL,
     downloaded_at   TIMESTAMPTZ NOT NULL,
+    -- Hash of the source files alone. Two builds of one download share it.
+    files_hash      TEXT NOT NULL,
     -- Hash of the source files plus the code and rules that shaped them.
     fingerprint     TEXT NOT NULL,
     published_at    TIMESTAMPTZ NOT NULL DEFAULT now(),

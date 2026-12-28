@@ -8,7 +8,7 @@ from hdb.db import transaction
 from hdb.download import load_sources
 from hdb.load import RejectedRows, check_files, load_clean, load_raw, run_sql_folder
 
-RELEASES_TO_KEEP = 2
+DOWNLOADS_TO_KEEP = 2
 # Any fixed number works. It only has to be the same in every run.
 BUILD_LOCK = 1990
 
@@ -43,11 +43,14 @@ def stop_on_problems(problems):
         raise CheckFailed(problems)
 
 
-def fingerprint(manifest, sql_dir, conf_dir):
-    """Identify the inputs. Same files, same code and same rules give the same value."""
-    digest = hashlib.sha256()
-    for file in manifest["files"]:
-        digest.update(file["sha256"].encode())
+def hash_files(manifest):
+    """Identify a download by its contents, whatever the code or the date."""
+    return hashlib.sha256("".join(file["sha256"] for file in manifest["files"]).encode()).hexdigest()
+
+
+def fingerprint(files_hash, sql_dir, conf_dir):
+    """Identify a build. Same files, same code and same rules give the same value."""
+    digest = hashlib.sha256(files_hash.encode())
     code = [*sql_dir.rglob("*.sql"), *conf_dir.iterdir(), SQL_DIR.parent / "src" / "hdb" / "load.py"]
     for path in sorted(code):
         digest.update(path.name.encode() + path.read_bytes())
@@ -78,11 +81,14 @@ def switch_live_views(cur, schema):
 
 
 def remove_old_releases(cur):
-    """Keep the newest releases and drop the tables of older ones."""
+    """Keep the newest build of each of the last few downloads and drop the rest."""
+    # Grouped by download, because rebuilding one month after a code change must
+    # not push out the month before it.
     cur.execute(
-        "SELECT release_id FROM hdb_admin.releases WHERE removed_at IS NULL "
-        "ORDER BY release_id DESC OFFSET %s",
-        [RELEASES_TO_KEEP],
+        "SELECT release_id FROM hdb_admin.releases WHERE removed_at IS NULL AND release_id NOT IN ("
+        "  SELECT max(release_id) FROM hdb_admin.releases WHERE removed_at IS NULL "
+        "  GROUP BY files_hash ORDER BY max(release_id) DESC LIMIT %s)",
+        [DOWNLOADS_TO_KEEP],
     )
     for (release_id,) in cur.fetchall():
         schema = schema_name(release_id)
@@ -102,15 +108,16 @@ def build_and_publish(cur, folder, accept, sql_dir, conf_dir):
     cur.execute("SELECT pg_advisory_xact_lock(%s)", [BUILD_LOCK])  # one build at a time
 
     live = live_release(cur)
-    new_fingerprint = fingerprint(manifest, sql_dir, conf_dir)
+    files_hash = hash_files(manifest)
+    new_fingerprint = fingerprint(files_hash, sql_dir, conf_dir)
     if live and live[1] == new_fingerprint:
         print(f"Release {live[0]} already holds this data. Nothing to do.")
         return live[0]
 
     cur.execute(
-        "INSERT INTO hdb_admin.releases (source_folder, downloaded_at, fingerprint) "
-        "VALUES (%s, %s, %s) RETURNING release_id",
-        [folder.name, manifest["downloaded_at"], new_fingerprint],
+        "INSERT INTO hdb_admin.releases (source_folder, downloaded_at, files_hash, fingerprint) "
+        "VALUES (%s, %s, %s, %s) RETURNING release_id",
+        [folder.name, manifest["downloaded_at"], files_hash, new_fingerprint],
     )
     release_id = cur.fetchone()[0]
     schema = schema_name(release_id)

@@ -6,7 +6,7 @@ import lease_by_town
 import lease_start_holdout
 import pandas as pd
 
-from hdb import ROOT
+from hdb import RESULTS_DIR
 from hdb.db import transaction
 
 
@@ -18,17 +18,16 @@ def pooled_by_lease_decade(cur, results_dir):
 
 
 def main():
-    results_dir = ROOT / "docs" / "results"
-    results_dir.mkdir(exist_ok=True)
+    RESULTS_DIR.mkdir(exist_ok=True)
     with transaction() as cur:
         print("\n== Effect of one more lease year, by town ==")
-        lease_by_town.run(cur, results_dir)
+        lease_by_town.run(cur, RESULTS_DIR)
         print("\n== Before and after 2017 ==")
-        change_in_2017.run(cur, results_dir)
+        change_in_2017.run(cur, RESULTS_DIR)
         print("\n== Can we predict the lease start of sales we hide? ==")
-        lease_start_holdout.run(cur, results_dir)
+        lease_start_holdout.run(cur, RESULTS_DIR)
         print("\n== What I got wrong first: all towns together ==")
-        pooled_by_lease_decade(cur, results_dir)
+        pooled_by_lease_decade(cur, RESULTS_DIR)
 
 
 if __name__ == "__main__":

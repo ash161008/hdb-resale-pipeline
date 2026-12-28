@@ -1,9 +1,9 @@
-"""Show what the publisher changed between the last two releases."""
+"""Show what the publisher changed between the last two downloads."""
 import csv
 
 from psycopg2 import sql
 
-from hdb import ROOT, SQL_DIR
+from hdb import RESULTS_DIR, SQL_DIR
 from hdb.db import transaction
 from hdb.publish import schema_name
 
@@ -17,18 +17,24 @@ def compare_releases(cur, old_id, new_id):
     return cur.fetchall()
 
 
-def report():
+def report(results_dir=RESULTS_DIR):
     with transaction() as cur:
+        # publish.py keeps one build per download, so these are two different
+        # downloads. Ordered by download time, so old and new are never swapped.
         cur.execute(
             "SELECT release_id, source_folder FROM hdb_admin.releases "
-            "WHERE removed_at IS NULL ORDER BY release_id DESC LIMIT 2"
+            "WHERE removed_at IS NULL ORDER BY downloaded_at DESC LIMIT 2"
         )
         releases = cur.fetchall()
         if len(releases) < 2:
-            print("A comparison needs two releases. Publish another month first.")
+            print("A comparison needs two different downloads. Publish another month first.")
             return
         (new_id, new_folder), (old_id, old_folder) = releases
         changes = compare_releases(cur, old_id, new_id)
+    if not changes:
+        # Leave the last real comparison in place instead of writing an empty file.
+        print(f"{old_folder} and {new_folder} hold the same sales. Nothing to report.")
+        return
 
     print(f"Changes from {old_folder} (release {old_id}) to {new_folder} (release {new_id})")
     header = ("source_file", "month", "kind", "rows_added", "rows_removed", "price_change")
@@ -40,7 +46,6 @@ def report():
         rows = [change for change in changes if change[2] == kind]
         print(f"{kind}: {sum(row[3] for row in rows):,} rows added, {sum(row[4] for row in rows):,} removed")
 
-    results_dir = ROOT / "docs" / "results"
     results_dir.mkdir(exist_ok=True)
     with (results_dir / "revision.csv").open("w", newline="") as file:
         writer = csv.writer(file, lineterminator="\n")
