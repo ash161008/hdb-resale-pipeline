@@ -110,6 +110,30 @@ def test_prices_in_every_file_times_ten(old_release_survives, files, tmp_path):
         build(write_release(tmp_path / "next", files))
 
 
+def test_one_town_times_ten_in_the_newest_months(old_release_survives, files, tmp_path):
+    # Every sale three times over, because the town check needs 3 sales a month.
+    files[NEWEST_FILE] = [dict(row) for row in files[NEWEST_FILE] for _ in range(3)]
+    multiply_prices(row for row in files[NEWEST_FILE] if row["town"] == "YISHUN" and row["month"] >= "2026-05")
+    with pytest.raises(CheckFailed, match="town_price_jump") as stopped:
+        build(write_release(tmp_path / "next", files))
+    # The check on all towns together does not notice, which is why this one exists.
+    assert "monthly_price_jump" not in str(stopped.value)
+
+
+@pytest.mark.parametrize("downloaded, is_old", [("2026-07-31", False), ("2026-08-01", True)])
+def test_newest_file_ends_too_early_on_a_first_build(database, files, tmp_path, downloaded, is_old):
+    # The fake data ends in June 2026, and there is no earlier release to compare with.
+    folder = write_release(tmp_path / "first", files, downloaded_at=f"{downloaded}T09:00:00+08:00")
+    if not is_old:
+        assert build(folder) == 1
+        return
+    with pytest.raises(CheckFailed, match="newest_file_is_old"):
+        build(folder)
+    release_id = build(folder, accept="HDB is late this month")
+    accepted = query(f"SELECT accepted_checks, accepted_reason FROM hdb_admin.releases WHERE release_id = {release_id}")
+    assert accepted == [("newest_file_is_old", "HDB is late this month")]
+
+
 def test_new_building_conflict(old_release_survives, files, tmp_path):
     files[NEWEST_FILE][0]["lease_commence_date"] = "1999"
     # A reason given with --accept must not get past a building conflict.

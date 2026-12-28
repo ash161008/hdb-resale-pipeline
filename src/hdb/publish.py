@@ -132,7 +132,7 @@ def build_and_publish(cur, folder, accept, sql_dir, conf_dir):
     stop_on_problems(run_checks(cur, checks / "2_facts"))
 
     # These can be right even when they look wrong, so a person may accept them.
-    warnings = run_checks(cur, checks / "3_prices")
+    warnings = run_checks(cur, checks / "3_this_release")
     if live:
         warnings |= run_checks(cur, checks / "4_previous")
     if warnings and not accept:

@@ -29,7 +29,8 @@ def test_every_kind_of_change_is_counted(published, files, tmp_path):
     folder = write_release(tmp_path / "next", files, downloaded_at="2026-08-20T09:00:00+08:00")
     assert build(folder, accept="test") == 2
     with transaction() as cur:
-        changes = compare_releases(cur, 1, 2)
+        changes, removed_sales = compare_releases(cur, 1, 2)
+    with transaction() as cur:
         nothing = compare_releases(cur, 2, 2)
     assert changes == [
         ("resale_1990_1999.csv", "1999-12", "edit to an old month", 0, 1, -Decimal(removed["resale_price"])),
@@ -37,7 +38,22 @@ def test_every_kind_of_change_is_counted(published, files, tmp_path):
         (NEWEST_FILE, "2026-07", "month still filling", 1, 0, Decimal(500000)),
         (NEWEST_FILE, "2026-08", "new month", 1, 0, Decimal(600000)),
     ]
-    assert nothing == []
+    assert [sale[-1] for sale in removed_sales] == ["no match", "same flat details, other price"]
+    assert nothing == ([], [])
+
+
+def test_a_removed_sale_that_came_back_later_is_recognised(published, files, tmp_path):
+    sale = files[NEWEST_FILE][0]
+    assert sale["month"] == "2017-01"
+    sale["month"] = "2017-03"
+    build(write_release(tmp_path / "next", files))
+    with transaction() as cur:
+        _, removed_sales = compare_releases(cur, 1, 2)
+    price = sale["resale_price"]
+    assert removed_sales == [
+        ("2017-01", sale["block"], sale["street_name"], sale["storey_range"], price,
+         "2017-03", price, "same flat details and price")
+    ]
 
 
 def sql_with_a_new_comment(tmp_path):
