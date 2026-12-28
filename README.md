@@ -1,156 +1,211 @@
-# HDB Resale Lease Decay
+# HDB resale prices and remaining lease
 
-A data pipeline over 986,090 Singapore HDB resale transactions (1990–2026),
-built to measure how much of a flat's price is explained by its remaining lease
-— and whether that relationship differs across towns.
+A pipeline that downloads every published HDB resale sale since 1990, checks it,
+and loads it into Postgres. It then asks one question: **inside a single town, how
+much more do buyers pay for a flat with one more year of lease left?**
 
-![Lease decay by town](charts/decay_by_town.png)
+The numbers below come from the release downloaded on 28 December 2026:
+**993,897 sales**, January 1990 to December 2026.
 
-*14 of 24 towns. The rest are excluded: their lease spread is too narrow for the
-regression to mean anything (Punggol's flats all have 75+ years remaining).*
+## The finding
 
-## Finding
+![Effect of one more lease year, by town](docs/results/lease_by_town.png)
 
-Within a single town, holding flat type and period constant, an extra year of
-remaining lease is worth between **$145 and $44 per square metre** depending on
-where the flat is. The ordering tracks distance from the city centre almost
-exactly: mature central estates at the top, outer new towns at the bottom.
+In **21 of 24 towns**, 4-room flats with more lease left clearly sold for more. One
+more year goes with about 0.5% to 1.2% more per square metre.
 
-Comparing 2013–2016 against 2018–2021, **eleven of twelve measurable towns show
-a steeper slope in the later period**, measured relative to price level so the
-post-2020 boom doesn't explain it. This is consistent with rising lease
-awareness after 2017, though the 2019 CPF rules tying usable CPF to remaining
-lease are at least as plausible a cause as the 2017 statement that flats revert
-to the state with no value.
+| Town | % per lease year | 95% range | Without flat model |
+|---|---:|---:|---:|
+| Toa Payoh (highest) | +1.24 | 1.08 to 1.41 | +1.43 |
+| Clementi | +1.08 | 0.86 to 1.31 | +1.34 |
+| Tampines | +0.47 | 0.39 to 0.54 | +0.71 |
+| Central Area | -0.27 | -1.36 to 0.82 | +1.40 |
+| Bishan | -0.54 | -0.87 to -0.22 | +1.29 |
+| Serangoon (lowest) | -1.21 | -1.83 to -0.59 | -0.57 |
 
-## Pipeline
+All 24 towns are in [lease_by_town.csv](docs/results/lease_by_town.csv).
 
-Five source CSVs → Postgres raw layer (all TEXT) → clean view → star schema.
+**How it is measured.** 4-room flats, January 2020 to November 2026, every town with
+at least 500 sales. The price per sqm is compared between flats sold in the same
+month, on the same storey band, with the same flat model and similar floor area.
+Error bars treat each building as one group, because flats in one building are alike.
 
-- `raw_resale` — 986,090 rows, one per transaction, with provenance columns
-- `clean_resale` — a view handling type conversion and normalisation
-- `dim_building` (10,005), `dim_town` (27), `dim_flat_type` (8),
-  `dim_flat_model` (21), `dim_storey` (25), `dim_date` (441 months)
-- `fact_resale` — 986,090 rows, foreign keys to all six
+**Read the last column.** Flat model is closely tied to a building's age, so
+controlling for it also removes some of the lease effect. Central Area and Bishan
+change sign depending on that one choice. For those two towns the data does not give
+a firm answer.
 
-Six automated data quality tests, run with `pytest`.
+### Did 2017 change anything?
 
-## What was wrong with the source data
+In March 2017 the government reminded buyers that flats return to the state when the
+lease ends. I compared the lease effect before and after, then ran the same test on
+two earlier periods as a placebo.
 
-Four inconsistencies, each found by profiling rather than assumed. None are
-documented by the publisher.
+| Test | Stronger later | Clearly stronger | Clearly weaker | Median change |
+|---|---:|---:|---:|---:|
+| 2013-16 to 2018-21 | 15 of 23 towns | 10 | 1 | +0.13 points |
+| Placebo: 2009-12 to 2013-16 | 8 of 23 towns | 1 | 6 | -0.19 points |
 
-**`remaining_lease` means three different things.** Absent in the 1990–1999,
-2000–2012 and 2012–2014 files. A bare integer (`70`) in 2015–2016. Formatted
-text (`61 years 04 months`) in 2017 onwards. Same column name, three formats,
-and two thirds of rows don't have it at all.
+The effect did grow in most towns after 2017, and the placebo did not show the same
+growth. That fits the 2017 story but does not prove it: the 2019 CPF rule change and
+the 2020 price boom fall in the same window.
 
-**The date column changes definition in March 2012.** Files up to 2012-02 use
-approval date; everything after uses registration date. These are different
-points in the same transaction, weeks apart, and not convertible. Any
-month-over-month trend crossing that boundary carries a small artificial
-discontinuity. Recorded per row in `date_basis`.
+## Run it
 
-**13 of 21 flat models are split across two spellings.** The 1990–1999 file uses
-`MODEL A`; every later file uses `Model A`. Grouping without normalising
-understates MODEL A by 70,381 rows. Verified safe to merge by confirming the two
-spellings never appear in the same source file — if they had, uppercasing might
-have merged two genuinely different things.
+You need Docker, Python 3.12 or newer, and `make`.
 
-**A five-storey bucket scheme exists for three months.** `01 TO 05`, `06 TO 10`
-and six others appear only between 2012-03 and 2012-05 — 6,838 rows, 0.7% of the
-data. Everything else uses three-storey buckets. These rows are kept but flagged
-so they drop out of storey-based analysis rather than being deleted or forcing
-everything else to be coarsened.
+```bash
+git clone https://github.com/ash161008/hdb-resale-pipeline.git
+cd hdb-resale-pipeline
+cp .env.example .env      # then open .env and set PGPASSWORD
+make all
+```
 
-## Engineering decisions
+`make all` downloads the data, builds and checks it, and writes the results to
+`docs/results/`. It takes a few minutes and about 1 GB of disk. HDB updates the
+data every month, so your numbers will be slightly newer than these.
 
-**The raw layer is entirely TEXT.** A single malformed value in an INTEGER column
-fails the whole load and blocks you at row 400,000. Loading as text means bad
-rows become data you can count and inspect rather than an obstacle. As it turned
-out, zero rows fail conversion — but that was only knowable after checking.
+| Command | What it does |
+|---|---|
+| `make up` | start Postgres on port 5434 |
+| `make test` | run all tests on a small fake dataset |
+| `make all` | download, build, check, analyse |
+| `make report` | show what HDB changed between your last two releases |
+| `docker compose down --volumes` | remove the database again |
 
-**Remaining lease is derived, not parsed.** Rather than handle three formats
-covering 28% of rows, `99 - (sale_year - lease_commence_year)` is applied to all
-986,090 rows. Validated against HDB's own value on the 277,040 rows where one
-exists: agreement within one year everywhere, with one exception traced to a
-source error. The residual is explained — we subtract calendar years, HDB counts
-from the actual commencement date, so the discrepancy depends on whether the sale
-falls before or after the lease anniversary. January sales cluster at the
-boundary for exactly that reason.
+If `python3` is an older version, use `make all PYTHON=python3.12`.
 
-**`dim_building` is a Type 2 slowly changing dimension.** Three addresses out of
-10,004 have more than one lease commencement year, and they turned out to be
-three different problems:
+## How it works
 
-- **21 Teban Gardens Rd** — a redevelopment. 17-year gap in sales, 35-year jump
-  in lease year. Genuinely two buildings sharing an address, so it gets two
-  dimension rows distinguished by a validity range. This is the case that
-  required surrogate keys; a natural key cannot represent it.
-- **37 Teban Gardens Rd** — a single-row typo. One 2025 sale records 1981; the
-  other 20 sales of that block record 1966, and HDB's own `remaining_lease` on
-  the bad row (40 years 01 month) implies 1966, not 1981.
-- **114 Jurong East St 13** — a records correction, not a typo. The value changes
-  from 1981 to 1982 in early 2015 and stays there, and HDB's `remaining_lease`
-  agrees with 1982 in every post-2015 sale. Majority vote would have chosen 1981
-  and been wrong.
+```mermaid
+flowchart TD
+    A[5 CSV files from data.gov.sg] --> B[Save with a manifest: hash, rows, months]
+    B --> C{Columns as expected?}
+    C -- no --> X[Stop. The old release stays live]
+    C -- yes --> D[Load as text into a new schema]
+    D --> E{Every value readable?}
+    E -- no --> F[Save file, row and reason] --> X
+    E -- yes --> G[Clean values, apply building rules]
+    G --> H[Fact table and 6 dimensions]
+    H --> I{All checks pass?}
+    I -- no --> X
+    I -- yes --> J[Switch the hdb_live views in one transaction]
+    J --> K[Analysis and chart]
+```
 
-`fact_resale` computes remaining lease from the dimension rather than the raw
-row, so these corrections apply structurally instead of as special cases.
+Query the data through the `hdb_live` views, for example `hdb_live.fact_resale`.
 
-**The first version of the analysis was wrong.** Plotting price per sqm against
-remaining lease across all flats produces a U-shaped curve where the shortest
-leases look most expensive. That's location: old flats cluster in central mature
-estates, and the location premium is larger than the lease effect. Holding flat
-type constant isn't enough — the comparison has to happen within a town.
+## Design choices
 
-## Limitations
+- **Raw data is loaded as text.** One bad value cannot stop the load. It is found
+  afterwards and reported with its file, row and reason.
+- **Each release gets its own schema.** The live views move only when every check has
+  passed, in one transaction. A failed build leaves the old release as it was.
+- **Every fact is checked against the raw text**: price, area, town, block, flat type,
+  model, storey, month, date basis and lease.
+- **A new release is compared with the last one.** Fewer rows, a missing month or an
+  earlier end stops it. So does a monthly median price that moves more than 30%. The
+  biggest real move in 444 months was 24.5%, in May 1993.
+- **Real changes can be accepted** with `make build ARGS='--accept "reason"'`. The
+  reason is stored. Bad values and building conflicts can never be accepted this way.
+- **Buildings use a date-effective lookup.** Rules and their evidence are in
+  [building_rules.csv](conf/building_rules.csv). An unknown conflict stops the build.
 
-**Lease and building age are the same variable here.** A flat with 50 years
-remaining is a 49-year-old building. Nothing in this data separates "shorter
-lease" from "older building, dated layout, ageing infrastructure". This cannot
-be fixed with HDB resale data alone, and it means the slopes should be read as
-the combined effect, not as lease decay in isolation.
+More detail is in [docs/decisions.md](docs/decisions.md).
 
-**Nothing is controlled within a town.** Distance to MRT, exact block, storey
-and floor area all vary inside each town-lease cell and all affect price.
+## What HDB changed without saying so
 
-**The 2020+ window contains a price boom.** If lease-poor and lease-rich flats
-appreciated at different rates during it, some of the measured slope is boom
-dynamics.
+`make report` compares two releases and counts identical rows properly. Between my
+downloads of 6 September and 28 December 2026:
 
-**Plain averages, no dispersion or outlier handling.** R² indicates where the fit
-is weak, but the distributions themselves haven't been examined.
+| | Rows added | Rows removed |
+|---|---:|---:|
+| New months (October to December 2026) | 6,002 | 0 |
+| September 2026, which was still filling | 1,817 | 1 |
+| Edits to older months | 0 | 11 |
 
-**September 2026 is partial.** Registrations arrive through the month, so the
-final month understates volume and should be excluded from trend work.
+So 12 published sales quietly disappeared, from as far back as August 2025. A
+pipeline that only added new months would still be counting them.
+
+## Problems found in the data
+
+- **Three addresses had two lease years, for three different reasons.**
+  - *21 Teban Gardens Rd* was rebuilt. Sales say 1978 until 1999, then nothing for 17
+    years, then 2013. It is two buildings at one address.
+  - *37 Teban Gardens Rd* has a typo. One sale in January 2025 says 1981. The other 21
+    say 1966, and that sale's own remaining lease also points to 1966.
+  - *114 Jurong East St 13* was corrected. It says 1981 until 2014 and 1982 after. A
+    majority vote would pick 1981, which is wrong.
+- **Remaining lease has two formats** (`70` and `61 years 04 months`) and is missing
+  from 71% of rows. I work it out from the lease year instead. It agrees with HDB to
+  within a year, except for 135 rows that are 13 to 14 months off. The likely cause is
+  the gap between applying for and registering a sale. I have not proved that.
+- **The meaning of the date changes in March 2012**, from approval to registration.
+  data.gov.sg documents this. Each row records which one applies.
+- **13 of 21 flat models, and one flat type, are spelled two ways.** They are merged
+  in the clean layer only, which leaves 7 flat types.
+- **6,838 sales from March to May 2012 use 5-storey bands** instead of 3-storey ones.
+- **1,931 rows are exact repeats of another row.** They are published records, so
+  they are kept.
+- **51 sales happened before their building's lease year**, so their lease shows as
+  100 or 101 years. They are from 1991 to 2011 and do not touch the finding.
+
+### Estimating the lease start month
+
+HDB publishes only the year a lease began. Since 2017 it also publishes the lease left
+in months, so each sale points back to a start month. I take the most common month in
+each building. To test it, I hid one sale in five and predicted it from the rest:
+
+| 49,519 hidden sales | Exact | Within 1 month | Average error |
+|---|---:|---:|---:|
+| Estimated start month | 52.4% | 98.0% | 0.5 months |
+| Whole-year lease figure | 7.8% | 23.2% | 4.0 months |
+
+37 Teban Gardens Rd comes out as November 1966, and its January 2025 sale is flagged
+as odd. The estimate has its own column and does not replace the main lease figure.
+
+## What I got wrong first
+
+My first version put all towns together and got a U-shaped curve, where flats with the
+least lease looked almost as expensive as new ones. These are 4-room flats sold in 2016:
+
+| Lease left | 50s | 60s | 70s | 80s | 90s |
+|---|---:|---:|---:|---:|---:|
+| Average S$ per sqm | 5,369 | 4,453 | 3,960 | 4,485 | 5,624 |
+
+That was location, not lease: many of the oldest flats are in central towns.
+
+My second version compared flats inside each town but controlled for nothing else. It
+also hid 10 towns whose fit was poor, using an R² cut-off, and I wrongly wrote that their
+lease range was too narrow. Central Area came top of that chart. With controls, it has
+no clear effect at all. The chart above now shows every town.
+
+## Limits
+
+- **Lease and building age cannot be separated.** A flat with 50 years left is in a
+  49-year-old building. These numbers are the two effects together.
+- **Location inside a town is not controlled.** Distance to an MRT station, a view or
+  a good school may explain part of the result.
+- **This shows what goes together, not what causes what.**
+- **Central Area has only 37 buildings**, so its true uncertainty is probably a little
+  wider than its error bar.
+- **The price check catches big mistakes only.** A month that is 10% too high would pass.
+- The current month is always incomplete, so the analysis stops at the month before the
+  download.
 
 None of this is property advice.
 
 ## Data and licence
 
-Source: [HDB Resale Flat Prices](https://data.gov.sg/collections/189/view),
-data.gov.sg, accessed 6 September 2026.
+Source: [HDB Resale Flat Prices](https://data.gov.sg/collections/189/view), data.gov.sg,
+accessed 6 September and 28 December 2026. The five dataset ids are in
+[sources.json](conf/sources.json).
 
-- `d_ebc5ab87086db484f88045b47411ebc5` — 1990–1999
-- `d_43f493c6c50d54243cc1eab0df142d6a` — 2000–Feb 2012
-- Mar 2012–Dec 2014, Jan 2015–Dec 2016 — see collection page
-- `d_8b84c4ee58e3cfc0ece0d773c8ca6abc` — Jan 2017 onwards
+Contains information from these datasets, made available under the terms of the
+[Singapore Open Data Licence version 1.0](https://data.gov.sg/open-data-licence). This
+project has no official status and is not endorsed by HDB or any Singapore government
+agency.
 
-Contains information from the datasets above, accessed 6 September 2026 from
-data.gov.sg, made available under the terms of the
-[Singapore Open Data Licence version 1.0](https://data.gov.sg/open-data-licence).
-
-This repository has no official status and is not affiliated with or endorsed by
-HDB or any Singapore government agency.
-
-The code in this repository is MIT licensed. That covers the code only — the
-data remains under the Singapore Open Data Licence, and this repository grants no
-rights over it.
-
-A note on privacy: HDB publishes this data, and the licence grants no rights over
-personal data within it. Block, street, storey range, floor area and month
-together identify a specific household's sale price. That is the publisher's
-choice, but it's worth stating that these are real transactions by real people.
-
-## Running it
+The code is under the [MIT licence](LICENSE). That covers the code only and gives no
+rights over the data. These are records of real sales. They carry no flat number, and
+this project does not try to identify anyone.
