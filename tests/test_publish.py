@@ -196,7 +196,7 @@ def test_accepted_change_is_published_with_its_reason(published, files, tmp_path
     ]
 
 
-def test_only_the_last_two_releases_are_kept(published, files, tmp_path):
+def test_only_the_last_two_downloads_are_kept(published, files, tmp_path):
     for number in (2, 3):
         files[NEWEST_FILE].append(dict(files[NEWEST_FILE][-1]))
         assert build(write_release(tmp_path / f"release {number}", files)) == number
