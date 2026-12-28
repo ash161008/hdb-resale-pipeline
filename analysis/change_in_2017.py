@@ -3,7 +3,8 @@
 In March 2017 the government reminded buyers that flats return to the state with
 no value when the lease ends. If that mattered, the effect should grow from
 2013-16 to 2018-21. The placebo repeats the test on two periods before 2017. If
-the placebo grows as well, 2017 is not special.
+the placebo moves as well, a change around 2017 is not special. The third
+comparison skips the middle period, to see whether a rise is only a rebound.
 """
 import warnings
 
@@ -41,7 +42,15 @@ def run(cur, results_dir):
     tests = {
         "2017 test: 2013-16 to 2018-21": compare(effects["2013-16"], effects["2018-21"]),
         "placebo: 2009-12 to 2013-16": compare(effects["2009-12"], effects["2013-16"]),
+        "whole span: 2009-12 to 2018-21": compare(effects["2009-12"], effects["2018-21"]),
     }
+    # The same towns in every period, or the medians could not be compared.
+    all_effects = pd.concat({name: result.set_index("town")["effect"] for name, result in effects.items()}, axis=1)
+    medians = all_effects.dropna().median().rename("median_effect").rename_axis("period").reset_index()
+    medians["towns"] = len(all_effects.dropna())
+    medians.round(3).to_csv(results_dir / "median_effect_by_period.csv", index=False)
+    print(medians.round(2).to_string(index=False))
+
     for name, result in tests.items():
         clear = result["change"].abs() > 1.96 * result["change_error"]
         stronger = result["change"] > 0

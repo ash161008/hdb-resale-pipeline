@@ -5,5 +5,5 @@ result means the check passed.
 |---|---|---|
 | `1_buildings` | before the building table is made | the build stops |
 | `2_facts` | after the fact table is made | the build stops |
-| `3_prices` | after the fact table is made | stops unless `--accept "reason"` |
+| `3_this_release` | after the fact table is made, also on a first build | stops unless `--accept "reason"` |
 | `4_previous` | when a release is already live | stops unless `--accept "reason"` |
